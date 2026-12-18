@@ -1,0 +1,72 @@
+{
+  "skill_name": "keywords",
+  "version": "2.0",
+  "evals": [
+    {
+      "id": "bento-forward-test",
+      "prompt": "我想让 AI 做一个更像 Bento 风格的产品介绍页，但我不知道 Bento 到底是什么。帮我建立一个小型关键词图谱，并让我知道该怎么下命令。",
+      "route_expected": "quick-atlas",
+      "expected_behavior_change": "从问题出发研究并展示 Bento 的可观察结构、边界案例、相邻区别和指令翻译，而不是只给一句定义。",
+      "must_do": [
+        "明确问题与目标判断",
+        "把可观察示例作为术语可调用性的必要条件",
+        "输出问题根节点、分支、概念卡片和命令翻译",
+        "同时准备 HTML 人类视图与可 grep 的 Markdown 结构"
+      ],
+      "must_not_do": [
+        "把整个网页设计领域都纳入",
+        "把 Bento 当作万能风格词",
+        "只列术语不提供案例",
+        "把生成 HTML 误当作语义验证"
+      ]
+    },
+    {
+      "id": "deep-tech-domain-research",
+      "prompt": "帮我深度领域研究一下分布式系统里的数据一致性与容错架构，我想系统吃透流派权衡，并且之后写架构设计方案和让 AI 审图时能精准下指令。",
+      "route_expected": "deep-domain-research",
+      "expected_behavior_change": "按内置 Wayfinder 定界骨架并与用户对齐一次，再按分支并行派发 web-search-agent 抓取一手论文/规范，输出含 first_principles、tradeoffs、debates、node-level source_ids 与 decision_rule 的完整研究包并通过 deep 门禁校验。",
+      "must_do": [
+        "提炼领域第一性原理与 3~5 个互斥分支",
+        "并行检索一手文献/RFC/工程案例并持久化 research_notes.md",
+        "输出流派 Trade-off 权衡矩阵与常见误区（anti_patterns）",
+        "所有 keyword 绑定 source_ids 或显式标 unverified/coined",
+        "通过 validate_atlas.py --mode deep 与 build_viewer.py"
+      ],
+      "must_not_do": [
+        "跳过一手检索凭预训练记忆编造出处",
+        "把所有概念强塞进 360px 设计风格卡片",
+        "只列名词解释不给权衡矩阵与决策规则"
+      ]
+    },
+    {
+      "id": "incremental-drill-down",
+      "prompt": "基于刚才生成的 atlas.json，帮我继续深度下钻「最终一致性」这个节点，补充 CRDT 和因果一致性的细节。",
+      "route_expected": "drill-down",
+      "expected_behavior_change": "仅针对目标节点派发定向深挖 Agent，用 merge_atlas.py 无损合并回原 atlas.json 并重编译 viewer.html，不重写无关分支。",
+      "must_do": [
+        "读取已有 atlas.json 并定位目标子树",
+        "使用 merge_atlas.py 无损合并新节点与出处",
+        "将目标节点 depth_status 升级为 deep 并重新校验编译"
+      ],
+      "must_not_do": [
+        "从零重新生成整个图谱覆盖已有内容"
+      ]
+    },
+    {
+      "id": "single-definition-boundary",
+      "prompt": "什么是视觉层级？用一个例子解释。",
+      "route_expected": "direct-explanation",
+      "expected_behavior_change": "直接解释单一概念，不启动完整的 Wayfinder、Research 和 Viewer 流程。",
+      "must_do": ["给出清晰定义和一个例子"],
+      "must_not_do": ["创建知识图谱", "建立研究包", "要求用户先定义领域终点"]
+    },
+    {
+      "id": "execution-boundary",
+      "prompt": "帮我把这个页面改成 Bento 风格。",
+      "route_expected": "route-to-execution",
+      "expected_behavior_change": "识别为执行请求；只有用户同时表达知识缺口时才启动关键词图谱。",
+      "must_do": ["交给相关设计执行能力或先询问是否需要补概念"],
+      "must_not_do": ["自动建立完整领域 Wiki"]
+    }
+  ]
+}

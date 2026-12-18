@@ -1,0 +1,155 @@
+{
+  "title": "分布式数据一致性：架构选型与认知图谱",
+  "question": "在跨机房分布式系统中，如何在强一致性、可用性与尾延迟之间做出正确架构权衡？",
+  "mode": "deep",
+  "domain_type": "tech",
+  "first_principles": [
+    "网络分区（Network Partition）在物理世界不可避免，因此一致性模型本质是在分区或高延迟下决定「先返回旧数据」还是「阻塞等待同步」。",
+    "PACELC 定理指出：即使没有网络分区（Else），系统依然必须在延迟（Latency）与一致性（Consistency）之间做硬权衡。"
+  ],
+  "tradeoffs": [
+    {
+      "dimension": "一致性模型选型",
+      "options": [
+        {
+          "name": "线性一致性 (Linearizability)",
+          "pros": "全局实时单一真相，编程心智最简单，无脏读/陈旧读",
+          "cons": "跨区域写/读延迟受光速 RTT 限制，分区时牺牲可用性",
+          "best_for": "分布式锁、账务余额、配置中心选主"
+        },
+        {
+          "name": "因果一致性 (Causal Consistency)",
+          "pros": "保留因果偏序（不会先看到回复再看到提问），分区下仍可高可用",
+          "cons": "并发无因果关系的写入仍需冲突解决策略",
+          "best_for": "社交评论流、协作编辑、跨地域用户会话"
+        },
+        {
+          "name": "最终一致性 (Eventual Consistency)",
+          "pros": "最低写延迟与最高可用性，水平扩展成本最低",
+          "cons": "业务层必须容忍短暂脏读与并发冲突合并",
+          "best_for": "点赞计数、推荐缓存、非核心指标聚合"
+        }
+      ]
+    }
+  ],
+  "debates": [
+    {
+      "topic": "跨地域事务应该默认强一致（如 Spanner/TrueTime）还是业务层异步补偿（Saga）？",
+      "positions": [
+        "强一致派：硬件时钟与共识算法成熟后，底层解决一致性可大幅降低业务代码复杂度与隐蔽资损。",
+        "异步补偿派：跨洲 RTT 的物理下限无法突破，高并发核心交易链路只能通过 Saga / 本地消息表换取吞吐。"
+      ]
+    }
+  ],
+  "branches": [
+    { "id": "consistency-models", "label": "一致性模型" },
+    { "id": "consensus-protocols", "label": "共识与复制机制" }
+  ],
+  "nodes": [
+    {
+      "id": "linearizability",
+      "label": "线性一致性 (Linearizability)",
+      "kind": "keyword",
+      "branch": "consistency-models",
+      "depth_status": "deep",
+      "confidence": "verified",
+      "source_ids": ["src-herlihy", "src-ddia"],
+      "summary": "所有并发操作看起来都在调用与返回之间的某个瞬时原子点生效，且全局严格遵循真实时间先后顺序。",
+      "why": "为上层应用提供「仿佛只有单台机器」的强语义保障，彻底消除读到旧值的竞态漏洞。",
+      "cues": [
+        "一旦某个客户端读到新值，之后任意客户端发起的读请求绝不会再退回到旧值",
+        "写操作通常需要多数派（Quorum）确认后才返回成功"
+      ],
+      "distinctions": [
+        {
+          "label": "不是可串行化 (Serializability)",
+          "text": "可串行化是多对象事务隔离属性（不要求符合真实物理时间顺序）；线性一致性是单对象实时性属性。两者结合称为严格可串行化。"
+        }
+      ],
+      "anti_patterns": [
+        "把普通主从异步复制误当成线性一致，导致主库刚写完从库立刻读不到（Read-after-write 失败）"
+      ],
+      "decision_rule": "仅用于分布式锁、选主、库存/余额扣减等必须全局唯一真相的路径；不要盲目套在读多写少的展示型查询上。",
+      "prompt": "在设计该分布式组件时，对关键状态变更采用 Linearizability（线性一致性）约束，明确区分共识写入路径与只读副本路径，禁止在异步从库上做强一致校验。"
+    },
+    {
+      "id": "eventual-consistency",
+      "label": "最终一致性 (Eventual Consistency)",
+      "kind": "concept",
+      "branch": "consistency-models",
+      "depth_status": "shallow",
+      "confidence": "verified",
+      "source_ids": ["src-ddia"],
+      "summary": "若没有新的写入，经过一段未界定的时间后，所有副本最终会收敛到相同状态。",
+      "why": "在网络分区和高并发下优先保证低延迟与高可用。",
+      "cues": [
+        "写入本地节点即刻返回成功，后台异步同步副本",
+        "存在显式冲突消解机制（如 LWW 或 CRDT）"
+      ],
+      "distinctions": [
+        {
+          "label": "不是「马上就会一致」",
+          "text": "它不承诺收敛时间上限，高负载或分区恢复期可能出现长达数秒甚至分钟级的不一致窗口。"
+        }
+      ],
+      "anti_patterns": [
+        "使用客户端本地时间戳做 Last-Write-Wins (LWW) 导致时钟偏移静默丢数据"
+      ],
+      "decision_rule": "适用于允许短暂读到旧值且并发冲突可合并的业务；严禁用于资金扣减或唯一性约束。"
+    },
+    {
+      "id": "raft-consensus",
+      "label": "Raft 共识算法",
+      "kind": "keyword",
+      "branch": "consensus-protocols",
+      "depth_status": "deep",
+      "confidence": "verified",
+      "source_ids": ["src-raft"],
+      "summary": "通过强 Leader、任期号（Term）与日志复制三部分实现可理解的多数派状态机共识。",
+      "why": "将复杂的 Paxos 共识分解为选主、日志复制和安全性三个正交子问题，大幅降低工程实现与审计成本。",
+      "cues": [
+        "节点仅处于 Leader / Follower / Candidate 三态之一",
+        "所有写请求强制经由当前 Term 的 Leader 串行追加日志并复制到多数派"
+      ],
+      "distinctions": [
+        {
+          "label": "不是无主复制 (Leaderless Replication)",
+          "text": "Raft 强依赖单 Leader 串行定序，而 Dynamo 风格无主复制允许任意节点接写并用版本号解决冲突。"
+        }
+      ],
+      "anti_patterns": [
+        "在 Raft 集群中部署偶数节点（如 2 或 4 节点），不仅没有提高容错数反而增加脑裂选主开销",
+        "以为读 Leader 本地内存就一定线性一致（忽略 Leader 已被分区隔离导致租约失效的 Stale Read）"
+      ],
+      "decision_rule": "中小规模元数据/配置集群（3 或 5 节点）首选 Raft；需要读线性一致时必须配合 ReadIndex 或 Lease Read。",
+      "prompt": "元数据协调层采用 Raft 共识（奇数节点 3/5 副本），读路径强制说明采用 ReadIndex 还是允许 Follower Stale Read，并规避单 Leader 写瓶颈。"
+    }
+  ],
+  "edges": [
+    { "from": "linearizability", "to": "raft-consensus", "relation": "depends on" },
+    { "from": "linearizability", "to": "eventual-consistency", "relation": "contrasts with" }
+  ],
+  "sources": [
+    {
+      "id": "src-herlihy",
+      "label": "Herlihy & Wing (1990) - Linearizability: A Correctness Condition for Concurrent Objects",
+      "url": "https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf",
+      "type": "paper"
+    },
+    {
+      "id": "src-ddia",
+      "label": "Martin Kleppmann - Designing Data-Intensive Applications (DDIA)",
+      "url": "https://dataintensive.net/",
+      "type": "book"
+    },
+    {
+      "id": "src-raft",
+      "label": "Diego Ongaro & John Ousterhout (2014) - In Search of an Understandable Consensus Algorithm (Raft)",
+      "url": "https://raft.github.io/raft.pdf",
+      "type": "paper"
+    }
+  ],
+  "unresolved": [
+    "待下钻：eventual-consistency 节点下的 CRDT 与因果一致性（Causal+）具体工程实现。"
+  ]
+}
