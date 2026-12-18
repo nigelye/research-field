@@ -2,7 +2,6 @@
 
 将未知或复杂专业领域的概念体系，沉淀为一份**直观、可溯源、开箱即取的领域杠杆词图谱（Leverage Words Atlas）与可调度工具清单**。
 
-作者：阿祖不看 TVC  ·  小红书同名账号  ·  [demyth.info](https://demyth.info)  ·  `Lawyif@163.com`
 
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 
