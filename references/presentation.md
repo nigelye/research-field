@@ -16,6 +16,7 @@
 
 ## 二、Viewer v2 核心界面规范
 
+- **HTML + Markdown 自动同步交付**：运行 `build_viewer.py` 时默认同步输出单文件 `viewer.html` 与同目录的结构化 Markdown 报告 `index.md`（完整涵盖第一性原理、权衡矩阵表格、争议、节点详解与一手出处），确保人类阅读、AI 检索与版本控制始终与 `atlas.json` 保持单一真相。
 - **完全向后兼容**：对旧版 v1 `atlas.json`（不含 `first_principles`、`tradeoffs`、`debates`、`confidence` 等新字段）自动隐藏新增区块，保持原有极简体验。
 - **双模式主视图切换**：
   1. **图谱视图（Atlas Map）**：可缩放拖拽的思维导图树 + 右侧 Inspector 抽屉。节点右上/标题旁展示置信度徽章（`Verified / Disputed / Unverified / Coined`）与深化状态（`Shallow` 提示可下钻）。

@@ -174,11 +174,11 @@ description: 深度领域研究与杠杆词图谱系统（keywords v2）——�
    ```
    *用于 Drill-down 模式，将新深挖的子树、出处与权衡矩阵无损合并进已有 `atlas.json`，自动将升级节点的 `depth_status` 标记为 `deep`。*
 
-3. **编译单文件交互式看板**：
+3. **一键编译双视图（同步生成交互式看板 + Markdown 报告）**：
    ```bash
    python scripts/build_viewer.py <path/to/atlas.json> --output <path/to/viewer.html>
    ```
-   *生成包含「思维导图 + 领域总览/权衡矩阵 + 节点溯源与决策抽屉」的单文件 HTML，完全向后兼容旧版图谱。*
+   *默认同步生成 `viewer.html` 和同目录下的完整结构化 Markdown 报告 `index.md`（包含第一性原理、Trade-off 权衡表格、争议、各分支杠杆词详解、跨分支关系、一手信源与待下钻缺口），保证 HTML 与 Markdown 100% 同步。可用 `--markdown <custom.md>` 指定路径，或加 `--obsidian` 输出带 YAML frontmatter 的 Obsidian 格式。*
 
 4. **（可选）导出到 Obsidian 笔记**：
    ```bash
